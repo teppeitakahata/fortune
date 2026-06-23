@@ -1,0 +1,635 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1.0, user-scalable=no">
+<title>わたしの運勢</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#fbf8f3">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="運勢">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<style>
+  :root{
+    --bg:#fbf8f3;
+    --card:#ffffff;
+    --card-2:#f6f2fb;
+    --line:rgba(70,55,110,0.12);
+    --text:#2e2842; --muted:#6f6889; --faint:#9a93b0;
+    --gold:#c0901f; --gold-soft:#a8761a; --gold-bright:#e3b53a;
+    --green:#2f9e6e; --red:#df546a; --blue:#4a82d6;
+    --purple:#6b4fae;
+    --safe-top:env(safe-area-inset-top);
+    --safe-bot:env(safe-area-inset-bottom);
+    --shadow:0 2px 12px rgba(70,55,110,0.07);
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;padding:0;}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif;
+    color:var(--text); background:var(--bg); background-attachment:fixed;
+    min-height:100vh; -webkit-font-smoothing:antialiased; overflow-x:hidden;
+  }
+  body::before{
+    content:""; position:fixed; inset:0; pointer-events:none; z-index:0;
+    background:
+      radial-gradient(420px 300px at 12% -4%, #f7e6bd66, transparent 70%),
+      radial-gradient(460px 320px at 100% 4%, #e7defb88, transparent 70%),
+      radial-gradient(500px 360px at 50% 108%, #f3e9fb77, transparent 70%);
+  }
+  #app{position:relative; z-index:1; max-width:520px; margin:0 auto; padding:0 16px;
+       padding-top:calc(12px + var(--safe-top)); padding-bottom:calc(96px + var(--safe-bot)); }
+
+  .topbar{display:flex; align-items:center; justify-content:space-between; margin:4px 2px 14px;}
+  .brand{display:flex; align-items:center; gap:9px;}
+  .brand .moon{width:30px;height:30px;border-radius:50%;
+    background:radial-gradient(circle at 35% 30%, #fff6d8, #e7b73f 70%, #c79126);
+    box-shadow:0 2px 10px #e3b53a55;}
+  .brand h1{font-size:15px;margin:0;font-weight:700;letter-spacing:.04em;}
+  .brand small{display:block;font-size:10.5px;color:var(--muted);font-weight:500;letter-spacing:.06em;}
+
+  .datebar{display:flex;align-items:center;justify-content:space-between;
+    background:var(--card);border:1px solid var(--line);border-radius:16px;padding:9px 8px;margin-bottom:14px;box-shadow:var(--shadow);}
+  .datebar button{background:none;border:none;color:var(--gold);font-size:22px;width:42px;height:42px;border-radius:12px;cursor:pointer;}
+  .datebar button:active{background:var(--card-2);}
+  .datebar .d-center{text-align:center;flex:1;}
+  .datebar .d-main{font-size:16px;font-weight:700;letter-spacing:.02em;}
+  .datebar .d-sub{font-size:11px;color:var(--muted);margin-top:1px;}
+  .datebar .today-btn{font-size:11px;color:var(--purple);margin-top:2px;text-decoration:underline;cursor:pointer;}
+
+  .tabs{position:fixed;left:0;right:0;bottom:0;z-index:5;
+    display:flex;justify-content:center;gap:6px;
+    padding:8px 12px calc(8px + var(--safe-bot));
+    background:linear-gradient(to top,#fbf8f3fa,#fbf8f3cc 70%,transparent);backdrop-filter:blur(6px);}
+  .tabs .inner{display:flex;gap:6px;background:var(--card);border:1px solid var(--line);
+    border-radius:18px;padding:5px;max-width:520px;width:100%;box-shadow:0 -2px 16px rgba(70,55,110,0.08);}
+  .tab{flex:1;text-align:center;padding:9px 4px;border-radius:13px;font-size:12.5px;font-weight:600;color:var(--muted);cursor:pointer;transition:.15s;}
+  .tab .ic{display:block;font-size:17px;margin-bottom:2px;}
+  .tab.active{background:linear-gradient(135deg,#7b5fc0,#9a7fd8);color:#fff;box-shadow:0 4px 12px #8a6fd055;}
+
+  .card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:14px;box-shadow:var(--shadow);}
+  .card h2{font-size:13px;margin:0 0 12px;color:var(--gold-soft);letter-spacing:.08em;font-weight:700;display:flex;align-items:center;gap:7px;}
+  .card h2 .tag{margin-left:auto;font-size:10px;color:var(--faint);font-weight:500;letter-spacing:.02em;}
+
+  .hero{text-align:center;background:linear-gradient(170deg,#fdf6e8 0%, #ffffff 55%);
+    border:1px solid var(--line);border-radius:22px;padding:22px 18px 20px;margin-bottom:14px;position:relative;overflow:hidden;box-shadow:var(--shadow);}
+  .hero .emoji{font-size:46px;line-height:1;filter:drop-shadow(0 3px 7px rgba(70,55,110,.18));}
+  .hero .god{display:inline-block;margin-top:12px;font-size:12px;color:var(--gold);border:1px solid #e3b53a66;background:#f7e9c455;padding:4px 12px;border-radius:20px;letter-spacing:.05em;}
+  .hero .title{font-size:18px;font-weight:700;margin:12px 4px 6px;}
+  .hero .stars{font-size:17px;letter-spacing:3px;margin:4px 0 2px;color:var(--gold-bright);}
+  .hero .ovr{font-size:13.5px;color:var(--muted);line-height:1.75;margin:8px 6px 0;}
+  .pillbar{display:flex;gap:7px;justify-content:center;flex-wrap:wrap;margin-top:14px;}
+  .pillbar .pill{font-size:11px;background:var(--card-2);border:1px solid var(--line);border-radius:20px;padding:5px 11px;color:var(--muted);}
+  .pillbar .pill b{color:var(--text);font-weight:600;}
+
+  .rrow{display:flex;gap:12px;padding:13px 2px;border-top:1px solid var(--line);}
+  .rrow:first-of-type{border-top:none;}
+  .rrow .ri{font-size:20px;width:26px;text-align:center;flex-shrink:0;}
+  .rrow .rt{flex:1;}
+  .rrow .rt .lab{font-size:11.5px;color:var(--gold-soft);font-weight:700;letter-spacing:.06em;margin-bottom:5px;}
+  .rrow .rt .txt{font-size:13.5px;color:var(--text);line-height:1.85;}
+
+  .moneyflag{display:flex;align-items:center;gap:10px;border-radius:14px;padding:12px 14px;margin-top:4px;font-size:13px;line-height:1.6;box-shadow:var(--shadow);}
+  .moneyflag .mfi{font-size:24px;}
+  .mf-big{background:#fcf3d6;border:1px solid #e3b53a88;}
+  .mf-steady{background:#e3f5ec;border:1px solid #2f9e6e66;}
+  .mf-caution{background:#fde5ea;border:1px solid #df546a66;}
+  .mf-normal{background:var(--card-2);border:1px solid var(--line);color:var(--muted);}
+
+  /* 週: 文字主体の日ブロック */
+  .wsum{font-size:13.5px;line-height:1.9;color:var(--text);}
+  .wsum .hl-w{color:var(--purple);font-weight:700;}
+  .wsum .hl-g{color:var(--gold-soft);font-weight:700;}
+  .wsum .hl-c{color:var(--red);font-weight:700;}
+  .pday{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:13px 14px;margin-bottom:9px;box-shadow:var(--shadow);cursor:pointer;transition:.12s;}
+  .pday:active{background:var(--card-2);}
+  .pday.is-today{border-color:#e3b53a;box-shadow:0 0 0 1px #e3b53a55 inset,var(--shadow);}
+  .pday .ph{display:flex;align-items:center;gap:9px;margin-bottom:8px;}
+  .pday .ph .pd-emo{font-size:20px;}
+  .pday .ph .pd-date{font-size:15px;font-weight:700;}
+  .pday .ph .pd-date .dw{font-size:11px;color:var(--muted);margin-left:3px;font-weight:500;}
+  .pday .ph .pd-gz{font-size:10.5px;color:var(--muted);}
+  .pday .ph .pd-star{font-size:10px;color:var(--gold-bright);margin-left:auto;letter-spacing:1px;}
+  .pday .pl2{display:flex;gap:8px;font-size:12.5px;line-height:1.65;margin-top:4px;}
+  .pday .pl2 .k{color:var(--gold-soft);font-weight:700;flex-shrink:0;width:34px;}
+  .pday .pl2 .v{color:var(--text);}
+  .pday .pd-flag{font-size:11.5px;margin-top:7px;padding-top:7px;border-top:1px dashed var(--line);}
+  .dow-sat .dw{color:var(--blue)!important;} .dow-sun .dw{color:var(--red)!important;}
+
+  /* 月: 前半・中旬・下旬の文章 */
+  .period{padding:14px 0;border-top:1px solid var(--line);}
+  .period:first-of-type{border-top:none;padding-top:2px;}
+  .period h3{font-size:14px;margin:0 0 7px;color:var(--purple);font-weight:700;display:flex;align-items:baseline;gap:8px;}
+  .period h3 .rg{font-size:10.5px;color:var(--faint);font-weight:500;}
+  .period .ptxt{font-size:13.5px;line-height:1.95;color:var(--text);}
+  .period .ptxt .g{color:var(--gold-soft);font-weight:600;}
+  .period .ptxt .c{color:var(--red);font-weight:600;}
+  .moneymemo{background:var(--card-2);border:1px solid var(--line);border-radius:12px;padding:12px 14px;font-size:12px;line-height:1.85;color:var(--muted);}
+  .moneymemo b{color:var(--text);}
+  .msummary{font-size:13.5px;line-height:1.9;color:#5d567a;}
+
+  .banner{background:linear-gradient(135deg,#efe9fb,#f6f1fc);border:1px solid var(--line);border-radius:18px;padding:15px 16px;margin-bottom:14px;box-shadow:var(--shadow);}
+  .banner .bh{font-size:11px;color:var(--gold-soft);letter-spacing:.08em;font-weight:700;margin-bottom:6px;}
+  .banner .bt{font-size:15px;font-weight:700;margin-bottom:6px;color:var(--purple);}
+  .banner .bd{font-size:12.5px;color:#5d567a;line-height:1.75;}
+
+  .pillars{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin-bottom:6px;}
+  .pcol{background:var(--card-2);border:1px solid var(--line);border-radius:12px;padding:10px 4px;text-align:center;}
+  .pcol .pl{font-size:10px;color:var(--muted);margin-bottom:5px;}
+  .pcol .pg{font-size:21px;font-weight:700;color:var(--gold-soft);line-height:1.25;letter-spacing:1px;}
+  .pcol .pn{font-size:9px;color:var(--faint);margin-top:4px;}
+  .pcol.self{border-color:#e3b53a88;background:#fbf1d6;}
+  .kv{font-size:12.5px;line-height:1.85;color:var(--muted);}
+  .kv b{color:var(--text);font-weight:600;}
+  .west{display:flex;flex-direction:column;gap:7px;}
+  .wline{display:flex;gap:10px;font-size:12.5px;}
+  .wline .wk2{color:var(--gold-soft);width:74px;flex-shrink:0;font-weight:600;}
+  .wline .wv{color:var(--muted);flex:1;line-height:1.5;}
+  .daun{display:flex;gap:7px;}
+  .dbox{flex:1;text-align:center;background:var(--card-2);border:1px solid var(--line);border-radius:12px;padding:9px 4px;}
+  .dbox.now{border-color:#e3b53a88;background:#fbf1d6;}
+  .dbox .da{font-size:10px;color:var(--muted);}
+  .dbox .dg{font-size:16px;font-weight:700;color:var(--gold-soft);margin:3px 0;}
+  .dbox .dy{font-size:9px;color:var(--faint);}
+
+  .note{font-size:11px;color:var(--faint);line-height:1.7;margin-top:4px;}
+  .disclaimer{font-size:10.5px;color:var(--faint);line-height:1.7;text-align:center;padding:6px 8px 0;}
+  .fade{animation:fade .35s ease;}
+  @keyframes fade{from{opacity:0;transform:translateY(6px);}to{opacity:1;transform:none;}}
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="topbar">
+    <div class="brand">
+      <div class="moon"></div>
+      <div><h1>わたしの運勢</h1><small>四柱推命 × 西洋占星術</small></div>
+    </div>
+  </div>
+
+  <div class="datebar">
+    <button id="prev">‹</button>
+    <div class="d-center">
+      <div class="d-main" id="dMain">—</div>
+      <div class="d-sub" id="dSub">—</div>
+      <div class="today-btn" id="goToday">今日にもどる</div>
+    </div>
+    <button id="next">›</button>
+  </div>
+
+  <div id="content"></div>
+
+  <div class="disclaimer">
+    占いは未来を決めるものではなく、毎日のペース配分を決める「地図」です。<br>あなたの命式（1978/10/20・愛知県豊田市）から計算しています。
+  </div>
+</div>
+
+<div class="tabs"><div class="inner">
+  <div class="tab" data-v="day"><span class="ic">☀️</span>日</div>
+  <div class="tab" data-v="week"><span class="ic">📖</span>週</div>
+  <div class="tab" data-v="month"><span class="ic">🌙</span>月</div>
+  <div class="tab" data-v="me"><span class="ic">✦</span>自分</div>
+</div></div>
+
+<script>
+/* ============================================================
+   命式エンジン（実計算）
+   基準: 2024-01-01 = 甲子 / 2000-01-01 = 戊午 で検証済み
+   日主 = 乙（きのと・木）  ※1978/10/20 6:53 愛知県豊田市生
+   ============================================================ */
+const STEM = ["甲","乙","丙","丁","戊","己","庚","辛","壬","癸"];
+const BRANCH = ["子","丑","寅","卯","辰","巳","午","未","申","酉","戌","亥"];
+const BRANCH_ANIMAL = ["ねずみ","うし","とら","う","たつ","み","うま","ひつじ","さる","とり","いぬ","い"];
+const STEM_YOMI = {甲:"きのえ",乙:"きのと",丙:"ひのえ",丁:"ひのと",戊:"つちのえ",己:"つちのと",庚:"かのえ",辛:"かのと",壬:"みずのえ",癸:"みずのと"};
+const LUCKY_COLOR = {木:"グリーン",火:"レッド・オレンジ",土:"イエロー・ベージュ",金:"ホワイト・ゴールド",水:"ブルー・ネイビー"};
+
+function dayPillarIndex(d){
+  const base = Date.UTC(2024,0,1);
+  const t = Date.UTC(d.getFullYear(), d.getMonth(), d.getDate());
+  let n = Math.round((t-base)/86400000) % 60;
+  return ((n%60)+60)%60;
+}
+function dayStemBranch(d){ const n=dayPillarIndex(d); return {s:n%10, b:n%12}; }
+
+/* 各日の読み（仕事・お金を厚く。恋愛は無し） */
+const DAYREAD = {
+  0:{god:"劫財", emo:"🌬️", score:2, title:"動きたくなる日", color:"木",
+     ovr:"勢いはあるけれど、空回りしやすい日。マイペースを守ると吉。",
+     work:"今ある仕事を一つずつ。攻めは控えめに。",
+     money:"出ていきやすい日。貸し借り・大きな買い物は×。",
+     workL:"勢いはあるものの、空回りしやすい一日。新しいことを始めたり、人と主導権を取り合うより、いま抱えている仕事を一つずつ片付けるのが正解です。焦って動くほどミスや摩擦が増えるので、黙々と自分の作業に集中するほどはかどります。",
+     moneyL:"一年の中でもお金がいちばん出ていきやすいタイプの日。衝動買い・貸し借り・新しい投資や保証は避けてください。『誰かに分け前を持っていかれる』ような予想外の出費も起きやすいので、大きな支払いの判断は別の日に回すのが安全です。",
+     focus:"今日は攻めない。財布のひもを締めて『守り』に徹する。"},
+  1:{god:"比肩", emo:"🍃", score:3, title:"自分のペースの日", color:"木",
+     ovr:"落ち着いて自分のリズムで動ける日。仲間と協力すると進みます。",
+     work:"いつものペースでコツコツ。分担すると楽。",
+     money:"出費がかさみやすい。大きな買い物は先送りで。",
+     workL:"自分のリズムを取り戻せる日。背伸びせず、いつものペースでコツコツ進めるとよくはかどります。一人で抱え込むより、同僚や仲間と横並びで協力したり、分担したりする形が吉。地味でも着実に前へ進める一日です。",
+     moneyL:"付き合いや細かい買い物で、じわじわとお金が減りやすい日。大きな買い物は今日でなくて大丈夫です。本当に必要なものだけに絞り、予算を決めてから動くと無駄な出費を防げます。",
+     focus:"焦らずマイペース。大きな出費は先送りに。"},
+  2:{god:"傷官", emo:"⚡", score:2, title:"アイデアが冴える日", color:"火",
+     ovr:"ひらめき・表現力が高まる日。でも言葉がきつくなりがち。",
+     work:"発信・企画は good。目上との衝突に注意。",
+     money:"見栄・勢いでの出費に注意。稼ぐ方に頭を。",
+     workL:"アイデアと表現力が冴える日。企画・発信・資料づくりなど、自分を打ち出す仕事には絶好のタイミングです。ただし言葉が鋭くなりやすく、目上の人とぶつかると一気にこじれます。メールやチャットは送信前に一度読み返すこと。鋭さは人に向けず、『作るもの』に向けるのが正解です。",
+     moneyL:"見栄やノリでの出費に注意。SNSや勢いで欲しくなったものは、一晩おいてから判断を。一方で、自分の能力をお金に変えるチャンスもある日なので、使うより『どう稼ぐか』に頭を使うと運が回ります。",
+     focus:"言いたいことは一呼吸おく。才能はアウトプットへ。"},
+  3:{god:"食神", emo:"🌸", score:5, title:"のびのび才能が出る日", color:"火",
+     ovr:"あなたの得意がいちばん輝く日。気分も穏やかで楽しい一日。",
+     work:"創作・発信が進む。温めた企画を形に。",
+     money:"楽しみながらお金がまわる。自己投資にも◎。",
+     workL:"あなたの得意がいちばん輝く日。創作・発信・人に伝える仕事がのびのび進みます。気持ちに余裕があるぶん、温めていた企画を形にしたり、人前に出して見せたりするのに最適。今日はためらわず『出す』方向に動くと、それがそのまま評価や次のチャンスにつながります。",
+     moneyL:"楽しみながらお金がまわる良い日。好きなことや得意なことが収入につながりやすく、学びや道具への自己投資にも向きます。気前よく使っても、巡り巡って返ってくる流れ。出し惜しみしないほうが運が伸びます。",
+     focus:"好きなこと・得意なことを、今日こそ形にして出す。"},
+  4:{god:"正財", emo:"💰", score:5, title:"お金とツキの日", color:"土",
+     ovr:"努力が実りやすい、地に足のついた良い日。臨時のお金・くじ運も。",
+     work:"大事な商談・契約・締めはこの日に。",
+     money:"入りやすい日。くじを楽しむなら今日。",
+     workL:"地に足のついた成果が出やすい日。コツコツ積み上げてきた仕事が実を結びます。大事な商談・契約・締めの作業はこの日に置くと、堅実にまとまりやすい。派手さよりも着実さで評価される一日なので、丁寧に詰めるほど後で効いてきます。",
+     moneyL:"お金がいちばん入りやすい日。臨時のお金やくじ運も期待できます。宝くじを楽しむなら今日がおすすめ（あくまで遊びの範囲で）。入ってきたお金は使い切らず、一部を必ず残す意識で動くと、土台がしっかり育ちます。",
+     focus:"大事な仕事と、お金まわりの良い動きは今日に。"},
+  5:{god:"偏財", emo:"🪙", score:4, title:"お金がまわる日", color:"土",
+     ovr:"人付き合い・お金の巡りが良い日。フットワーク軽く動くと吉。",
+     work:"営業・交渉・調整がスムーズ。人に会う日。",
+     money:"堅実なお金が動く。お金は『まわす』意識で。",
+     workL:"人とのやりとりがプラスに働く日。営業・交渉・調整ごとがスムーズに進みます。フットワークを軽くして、いろいろな人に会ったり連絡を取ったりするほど、思わぬチャンスや情報が舞い込みます。デスクにこもるより、外に出て動く日です。",
+     moneyL:"堅実なお金が動きやすい日。臨時収入や、人を介したお金の話も期待できます。くじは控えめに楽しむ程度で十分。お金を『まわす』意識（必要な投資や人への還元）が、巡り巡って自分に返ってくる流れです。",
+     focus:"軽やかに動いて、人とお金の縁を広げる。"},
+  6:{god:"正官", emo:"🎖️", score:3, title:"立場・信頼の日", color:"金",
+     ovr:"責任ある場面が来やすい日。きちんと動けば信頼アップ。",
+     work:"約束・締切・ルールを守ると評価が上がる。",
+     money:"計画的な管理向き。固定費の見直しに。",
+     workL:"責任ある場面やきちんとした対応が求められる日。約束・締切・ルールを守ると、信頼と評価がぐっと上がります。あなたにとって『地位・正式な立場』に関わる星の日なので、誠実に丁寧に動くほど、後々まで効いてくる一日。雑に流さず、きっちりやるのが吉です。",
+     moneyL:"計画的なお金の管理に向く日。固定費の見直し、契約内容の確認、きちんとした支払いに向いています。衝動的に使うより、整える方向で動くと、お金の流れが安定します。",
+     focus:"丁寧に、まじめに。きっちりやって信頼を積む。"},
+  7:{god:"七殺", emo:"🛡️", score:2, title:"ふんばりの日", color:"金",
+     ovr:"プレッシャーや締め切りを感じやすい日。無理は禁物。",
+     work:"難題は一つずつ。安請け合いはしない。",
+     money:"予想外の出費に備える。大きな決断は別日に。",
+     workL:"プレッシャーや締切を感じやすい日。難しい課題や、手強い相手に当たりやすいですが、逃げずに一つずつ片付ければ確実に乗り越えられます。無理な安請け合いはせず、自分にできる範囲を冷静に見極めること。背伸びしないのが、今日いちばんの正解です。",
+     moneyL:"予想外の出費に備えておきたい日。大きな金銭の決断や契約は、別の日に回すのが安全です。今日は守りに徹し、必要なものだけにとどめておきましょう。",
+     focus:"頑張りすぎない。重い決断は先送りでいい。"},
+  8:{god:"正印", emo:"📖", score:4, title:"学びと休息の日", color:"水",
+     ovr:"落ち着いて吸収できる日。心が安定します。",
+     work:"インプット・準備・段取りに向く。土台づくり。",
+     money:"守りと整えが吉。貯める方向で。",
+     workL:"落ち着いて吸収できる日。インプット・勉強・準備・段取りに向きます。新しいことを派手に動かすより、これからのための土台を仕込む日。焦らず整えておくほど、この先の動きがぐっと楽になります。地味だけれど大事な一日です。",
+     moneyL:"守りと整えが吉の日。家計の見直し、貯蓄、無駄の洗い出しに向きます。大きく動かすより、『貯める・守る』方向に意識を向けると安心です。",
+     focus:"詰め込まず、仕込みと休息に時間を使う。"},
+  9:{god:"偏印", emo:"🔮", score:3, title:"直感がさえる日", color:"水",
+     ovr:"ひらめき・想像力が高まる日。一人の時間が活きます。",
+     work:"企画の種まき・リサーチに。即決は避ける。",
+     money:"情報収集は◎。契約・購入は急がない。",
+     workL:"直感とアイデアが冴える日。企画の種まき、リサーチ、構想を練る作業に向きます。ひらめいたことはすぐメモを。一人で集中して考える時間が、良い仕事につながります。ただし、その場で契約を結んだり即決したりするのは避け、形にするのは後日に回すのが安全です。",
+     moneyL:"情報収集には良い日ですが、その場で契約・購入を決めるのは避けたいタイミング。じっくり比較してから判断を。お得情報を仕込んでおくと、後日の良い決断につながります。",
+     focus:"ひらめきはメモ。お金の決定は焦らず後日に。"}
+};
+
+/* お金の運（戊=💰くじ運/大きなお金, 己=🪙堅実, 甲乙=⚠注意） */
+function moneyLuck(stem){
+  if(stem===4) return {k:"big", icon:"💰", label:"臨時のお金・くじ運の日",
+    msg:"お金が入りやすい日。宝くじを楽しむなら今日がおすすめ。"};
+  if(stem===5) return {k:"steady", icon:"🪙", label:"堅実なお金が動く日",
+    msg:"地道なお金が動きやすい日。くじは控えめに楽しむ程度で。"};
+  if(stem===0||stem===1) return {k:"caution", icon:"⚠️", label:"お金が逃げやすい日",
+    msg:"出ていきやすい日。貸さない・大きな買い物はしない・新しい投資はやめておく。"};
+  return {k:"normal", icon:"・", label:"おだやかなお金の日", msg:"特別な動きはなし。いつも通りで大丈夫。"};
+}
+
+/* ===== 年柱・月柱（節入りベース・2025〜2027） ===== */
+const SOLAR = {
+  2025:[[1,5],[2,3],[3,5],[4,4],[5,5],[6,5],[7,7],[8,7],[9,7],[10,8],[11,7],[12,7]],
+  2026:[[1,5],[2,4],[3,5],[4,5],[5,5],[6,5],[7,7],[8,7],[9,7],[10,8],[11,7],[12,7]],
+  2027:[[1,6],[2,4],[3,6],[4,5],[5,6],[6,6],[7,7],[8,8],[9,8],[10,8],[11,8],[12,7]]
+};
+function yearPillar(d){
+  const y=d.getFullYear(); let yy=y;
+  const feb=(SOLAR[y]||SOLAR[2026])[1];
+  const beforeRisshun=(d.getMonth()+1<2)||(d.getMonth()+1===2&&d.getDate()<feb[1]);
+  if(beforeRisshun) yy=y-1;
+  return {y:yy, s:((yy-2024)%10+10)%10, b:((yy-2024)%12+12)%12};
+}
+function solarMonthIndex(d){
+  const y=d.getFullYear(); const tbl=SOLAR[y]||SOLAR[2026];
+  const md=(d.getMonth()+1)*100+d.getDate(); let i=11;
+  for(let k=0;k<12;k++){ const dd=tbl[k][0]*100+tbl[k][1]; if(md>=dd) i=k; else break; }
+  let solarIdx=i-1, yearForMonth=y; if(i===0){ solarIdx=11; yearForMonth=y-1; }
+  return {solarIdx, yearForMonth};
+}
+function monthPillar(d){
+  const ym=solarMonthIndex(d);
+  const yStem=((ym.yearForMonth-2024)%10+10)%10;
+  return {s:((yStem%5)*2+2+ym.solarIdx)%10, b:(2+ym.solarIdx)%12, solarIdx:ym.solarIdx};
+}
+function monthTheme(d){
+  const mp=monthPillar(d); const gan=STEM[mp.s], shi=BRANCH[mp.b];
+  const key=d.getFullYear()+"-"+gan+shi;
+  const special={
+    "2026-甲午":{t:"守りの月（甲午月）",
+      d:"火のエネルギーが強い、揺れの大きい月。お金は出ていきやすく、言葉のトラブルも起きやすい時期。新しい投資・貸し借りはストップして、守りに徹するのが正解です。"},
+    "2026-乙未":{t:"立て直しが始まる月（乙未月）",
+      d:"お金の土台がだんだん固まり始める月。6月より上向き。後半に新しい流れ・次の道のスタートの追い風が立ち上がります。動きながら立て直していく月です。"},
+    "2026-丙申":{t:"発信が広がる月（丙申月）",
+      d:"表現・発信のエネルギーが続く月。動いて形にするほど運がまわる。言葉の鋭さだけ気をつけて、作ったものを世に出していく時期。"}
+  };
+  if(special[key]) return {gan,shi,...special[key]};
+  const g=DAYREAD[mp.s];
+  return {gan,shi,t:`${gan}${shi}月（${g.god}）`,d:`今月は「${g.title}」の流れ。${g.ovr}`};
+}
+function yearTheme(d){
+  const yp=yearPillar(d); const gan=STEM[yp.s],shi=BRANCH[yp.b];
+  if(yp.y===2026) return {gan,shi,t:"2026年・丙午（傷官の年）",
+    d:"表現・発信のエネルギーが極めて強い「動く年・出す年」。自由を求めて落ち着かなくなるけれど、ためらわず作って世に出すほど運がまわる一年。ただし上の立場の人との摩擦には注意。"};
+  const g=DAYREAD[yp.s];
+  return {gan,shi,t:`${yp.y}年・${gan}${shi}（${g.god}の年）`,d:g.ovr};
+}
+const DAUN=[
+  {a0:36,a1:46,g:"丙寅",y:"2014–2024"},
+  {a0:46,a1:56,g:"丁卯",y:"2024–2034",note:"収穫の10年。自分の才能を世に出して、成果につなげる時期。"},
+  {a0:56,a1:66,g:"戊辰",y:"2034–2044"}
+];
+function currentDaun(d){
+  const age=d.getFullYear()-1978-((d.getMonth()+1<10||(d.getMonth()+1===10&&d.getDate()<20))?1:0);
+  return DAUN.find(x=>age>=x.a0&&age<x.a1)||DAUN[1];
+}
+
+/* ============================================================
+   月の文章（前半・中旬・下旬）
+   2026年6月・7月は会話で確定した内容。他は命式から自動生成。
+   ============================================================ */
+const SPECIAL_MONTH = {
+  "2026-5":{ // 6月
+    summary:"6月は『守って様子見』の月。激震は中旬で過ぎ、月末にかけて少しずつ鎮まっていきます。仕事は言葉を抑える、お金は守りに徹するのが正解です。",
+    periods:[
+      {label:"前半",range:"1〜10日",
+       text:"火のエネルギーが強く、気持ちが高ぶりやすい時期。仕事は勢いで動くより、足元を固めるのが正解です。お金は<span class='g'>出ていきやすい</span>ので、大きな買い物・新規の投資や貸し借りは控えて『守り』に徹してください。"},
+      {label:"中旬",range:"11〜20日",
+       text:"一年の中でも揺れの大きい時期。立場や人間関係で衝突が起きやすく、エネルギーのピークが来ます。ここで感情的に動くと長引くので、<span class='c'>重い決断や直談判は避ける</span>のが吉。仕事は新しく広げるより、いまあるものを守る姿勢で乗り切りましょう。"},
+      {label:"下旬",range:"21〜30日",
+       text:"激震は中旬で過ぎ、月末に向けて少しずつ鎮まっていく流れ。仕事では<span class='c'>鋭い一言・感情的なメッセージを抑える</span>のが最優先です。お金は、条件や精算の話し合いが終盤（26〜29日ごろ）に好転しやすいですが、口約束はせず必ず書面に。新規の投資・貸し借り・保証は引き続きストップ。<span class='g'>くじを楽しむなら24日</span>が比較的ツキあり（期待しすぎず遊びの範囲で）。"}
+    ]
+  },
+  "2026-6":{ // 7月
+    summary:"7月は『種をまいて立て直す』月。お金の土台が固まり始め、後半には次の道を始める一番前向きな風が吹きます。",
+    periods:[
+      {label:"前半",range:"1〜10日",
+       text:"まだ火の勢いが残る時期。仕事では言葉と衝動を抑えるのが引き続き大切です。精算や条件まわりの判断は焦らないこと。<span class='c'>9〜10日はお金が逃げやすい</span>ので、衝動買いや貸し借りは避けて。全体としては、6月の『守り』から徐々に立て直しへ向かう助走期間です。"},
+      {label:"中旬",range:"11〜20日",
+       text:"やる気が高まる時期ですが、その勢いを『昔のもめ事の蒸し返し』や『上の人との再衝突』に使うと損をします。エネルギーは<span class='g'>新しいことの構築</span>に回すのが正解。お金は13日に💰くじ運、14日に🪙堅実なお金の動き。一方<span class='c'>19〜20日は逃げやすい日</span>なので、大きな出費・契約は避けてください。"},
+      {label:"下旬",range:"21〜31日",
+       text:"ここが明るい転換点。約12年に一度の『新しい成長サイクル』の追い風が、しかも“仕事・社会的な立場”の領域に立ち上がります。空いた手で<span class='g'>次の自分の道を始める</span>のにとても向いた時期。新しい役割・独立・発信の芽が出やすく、前向きに動くほど吉です。お金も土台が固まり、新しい収入源の種まきに向きます。23日に💰くじ運、24日に🪙堅実なお金。<span class='c'>29〜30日だけは逃げやすい</span>ので締めずに様子見を。"}
+    ]
+  }
+};
+
+function periodGeneric(y,m,a,b){
+  const good=[],caut=[],talent=[],duty=[],best=[]; let sum=0,n=0;
+  for(let d=a;d<=b;d++){
+    const o=dayStemBranch(new Date(y,m,d)); const r=DAYREAD[o.s];
+    sum+=r.score; n++;
+    if(o.s===4) good.push(d+"日(💰)"); else if(o.s===5) good.push(d+"日(🪙)");
+    if(o.s===0||o.s===1) caut.push(d);
+    if(o.s===3) talent.push(d); if(o.s===6) duty.push(d);
+    if(r.score>=5) best.push(d);
+  }
+  const avg=sum/n; let parts=[];
+  // 仕事
+  if(talent.length) parts.push(`<span class='g'>${talent.join("・")}日</span>あたりは才能・発信が活きる日。温めていた企画やアウトプットを進めると吉。`);
+  if(duty.length) parts.push(`${duty.join("・")}日は、約束やルールをきちんと守ることで信頼が上がる日です。`);
+  if(!talent.length && !duty.length) parts.push(`大きな波はなく、いつもの仕事を着実に進めるのに向く時期。`);
+  // お金
+  if(good.length) parts.push(`お金は <span class='g'>${good.join("・")}</span> に動きやすく、💰の日はくじ運も期待できます。`);
+  if(caut.length) parts.push(`<span class='c'>${caut.join("・")}日</span>は出ていきやすいので、大きな買い物・貸し借りは控えめに。`);
+  // 全体トーン
+  parts.push(avg>=3.6?"全体に追い風のある、動いて良い時期です。":avg<=2.6?"やや踏ん張りどころ。無理せず守りを意識して。":"落ち着いて着実に進めるとよい時期です。");
+  return parts.join("");
+}
+function monthNarrative(d){
+  const y=d.getFullYear(), m=d.getMonth();
+  const theme=monthTheme(d);
+  const days=new Date(y,m+1,0).getDate();
+  const ranges=[{label:"前半",a:1,b:10,range:"1〜10日"},{label:"中旬",a:11,b:20,range:"11〜20日"},{label:"下旬",a:21,b:days,range:`21〜${days}日`}];
+  const sp=SPECIAL_MONTH[y+"-"+m];
+  let periods, summary;
+  if(sp){ periods=sp.periods; summary=sp.summary; }
+  else{
+    periods=ranges.map(r=>({label:r.label,range:r.range,text:periodGeneric(y,m,r.a,r.b)}));
+    summary=`今月（${theme.t}）の流れを、前半・中旬・下旬に分けて見ていきます。`;
+  }
+  // お金の日まとめ（常に計算）
+  const good=[],caut=[];
+  for(let day=1;day<=days;day++){ const o=dayStemBranch(new Date(y,m,day));
+    if(o.s===4) good.push(day+"(💰)"); else if(o.s===5) good.push(day+"(🪙)");
+    if(o.s===0||o.s===1) caut.push(day);
+  }
+  return {theme, summary, periods, good, caut};
+}
+
+/* ============================================================
+   描画
+   ============================================================ */
+const WDAY=["日","月","火","水","木","金","土"];
+let state={view:"day", date:startDate()};
+function startDate(){ return new Date(2026,5,24); }
+function stars(n){return "★".repeat(n)+"☆".repeat(5-n);}
+function sameDay(a,b){return a.getFullYear()===b.getFullYear()&&a.getMonth()===b.getMonth()&&a.getDate()===b.getDate();}
+
+function setDate(d){ state.date=new Date(d.getFullYear(),d.getMonth(),d.getDate()); render(); }
+function render(){
+  const d=state.date;
+  document.getElementById("dMain").textContent=`${d.getFullYear()}年${d.getMonth()+1}月${d.getDate()}日 (${WDAY[d.getDay()]})`;
+  const sb=dayStemBranch(d);
+  document.getElementById("dSub").textContent=`今日の干支 ${STEM[sb.s]}${BRANCH[sb.b]}（${STEM_YOMI[STEM[sb.s]]}・${BRANCH_ANIMAL[sb.b]}）`;
+  document.querySelectorAll(".tab").forEach(t=>t.classList.toggle("active",t.dataset.v===state.view));
+  const c=document.getElementById("content");
+  c.className="fade"; c.innerHTML={day:viewDay,week:viewWeek,month:viewMonth,me:viewMe}[state.view](d);
+  bindDays(); void c.offsetWidth;
+}
+
+function viewDay(d){
+  const sb=dayStemBranch(d), r=DAYREAD[sb.s], ml=moneyLuck(sb.s);
+  const yt=yearTheme(d), du=currentDaun(d);
+  return `
+  <div class="hero">
+    <div class="emoji">${r.emo}</div>
+    <div class="god">${STEM[sb.s]}${BRANCH[sb.b]}・${r.god}</div>
+    <div class="title">${r.title}</div>
+    <div class="stars">${stars(r.score)}</div>
+    <div class="ovr">${r.ovr}</div>
+    <div class="pillbar">
+      <span class="pill">ラッキーカラー <b>${LUCKY_COLOR[r.color]}</b></span>
+      <span class="pill">五行 <b>${r.color}</b></span>
+    </div>
+  </div>
+
+  <div class="moneyflag mf-${ml.k}">
+    <span class="mfi">${ml.icon}</span>
+    <span><b style="color:var(--gold-soft)">${ml.label}</b><br>${ml.msg}</span>
+  </div>
+
+  <div class="card" style="margin-top:14px">
+    <div class="rrow"><div class="ri">💼</div><div class="rt"><div class="lab">仕事</div><div class="txt">${r.workL}</div></div></div>
+    <div class="rrow"><div class="ri">💴</div><div class="rt"><div class="lab">お金・くじ</div><div class="txt">${r.moneyL}</div></div></div>
+    <div class="rrow"><div class="ri">🎯</div><div class="rt"><div class="lab">今日の動き方</div><div class="txt">${r.focus}</div></div></div>
+  </div>
+
+  <div class="banner">
+    <div class="bh">いまの大きな流れ</div>
+    <div class="bt">${yt.t}</div>
+    <div class="bd">${yt.d}</div>
+    <div class="bd" style="margin-top:8px;color:var(--gold-soft)">大運 ${du.g}（${du.y}）${du.note?'：'+du.note:''}</div>
+  </div>`;
+}
+
+function viewWeek(d){
+  const start=new Date(d); start.setDate(d.getDate()-d.getDay());
+  // 週まとめ
+  const bw=[],gm=[],cm=[];
+  for(let i=0;i<7;i++){ const dd=new Date(start); dd.setDate(start.getDate()+i);
+    const o=dayStemBranch(dd), r=DAYREAD[o.s];
+    const lbl=`${dd.getMonth()+1}/${dd.getDate()}`;
+    if(r.score>=4) bw.push(lbl);
+    if(o.s===4) gm.push(lbl+"(💰)"); else if(o.s===5) gm.push(lbl+"(🪙)");
+    if(o.s===0||o.s===1) cm.push(lbl);
+  }
+  let sum="";
+  sum+= bw.length?`仕事運が高いのは <span class="hl-w">${bw.join("・")}</span>。大事な仕事や決め事はこの日に置くと良いでしょう。`:`今週は突出した山はなく、着実に進めるのが吉。`;
+  sum+= gm.length?`お金が動きやすいのは <span class="hl-g">${gm.join("・")}</span>。`:``;
+  sum+= cm.length?`逆に <span class="hl-c">${cm.join("・")}</span> は出ていきやすいので、大きな買い物・貸し借りは控えめに。`:``;
+
+  let rows="";
+  for(let i=0;i<7;i++){
+    const dd=new Date(start); dd.setDate(start.getDate()+i);
+    const o=dayStemBranch(dd), r=DAYREAD[o.s], ml=moneyLuck(o.s);
+    const isT=sameDay(dd,state.date);
+    const dowcls=dd.getDay()===0?"dow-sun":dd.getDay()===6?"dow-sat":"";
+    rows+=`<div class="pday ${isT?'is-today':''}" data-iso="${dd.getFullYear()}-${dd.getMonth()}-${dd.getDate()}">
+      <div class="ph">
+        <span class="pd-emo">${r.emo}</span>
+        <span class="pd-date ${dowcls}">${dd.getMonth()+1}/${dd.getDate()}<span class="dw">(${WDAY[dd.getDay()]})</span></span>
+        <span class="pd-gz">${STEM[o.s]}${BRANCH[o.b]}・${r.god}</span>
+        <span class="pd-star">${stars(r.score)}</span>
+      </div>
+      <div class="pl2"><span class="k">仕事</span><span class="v">${r.work}</span></div>
+      <div class="pl2"><span class="k">お金</span><span class="v">${r.money}</span></div>
+      ${ml.k!=="normal"?`<div class="pd-flag">${ml.icon} <b style="color:var(--gold-soft)">${ml.label}</b></div>`:""}
+    </div>`;
+  }
+  return `
+  <div class="card"><h2>📖 今週のまとめ<span class="tag">${start.getMonth()+1}/${start.getDate()} 週</span></h2>
+    <div class="wsum">${sum}</div>
+  </div>
+  ${rows}
+  <div class="note" style="text-align:center">各日をタップすると、もっと詳しい一日の運勢が見られます。</div>`;
+}
+
+function viewMonth(d){
+  const n=monthNarrative(d); const y=d.getFullYear(), m=d.getMonth();
+  let pers="";
+  for(const p of n.periods){
+    pers+=`<div class="period"><h3>${p.label}<span class="rg">${p.range}</span></h3><div class="ptxt">${p.text}</div></div>`;
+  }
+  const goodTxt = n.good.length? n.good.join("、")+"日" : "目立った日はなし";
+  const cautTxt = n.caut.length? n.caut.join("、")+"日" : "なし";
+  return `
+  <div class="banner">
+    <div class="bh">${y}年${m+1}月のテーマ</div>
+    <div class="bt">${n.theme.t}</div>
+    <div class="bd">${n.theme.d}</div>
+  </div>
+  <div class="card"><h2>🌙 ${m+1}月の流れ</h2>
+    <div class="msummary" style="margin-bottom:6px">${n.summary}</div>
+    ${pers}
+  </div>
+  <div class="card"><h2>💴 今月のお金メモ</h2>
+    <div class="moneymemo">
+      <b style="color:var(--gold-soft)">お金が動きやすい日</b>：${goodTxt}<br>
+      <span style="font-size:11px;color:var(--faint)">💰＝くじ運も期待できる日／🪙＝堅実なお金の日</span><br><br>
+      <b style="color:var(--red)">お金が逃げやすい日</b>：${cautTxt}<br>
+      <span style="font-size:11px;color:var(--faint)">この日は貸さない・大きな買い物はしない・新しい投資はやめておく。</span>
+    </div>
+  </div>`;
+}
+
+function viewMe(){
+  return `
+  <div class="card">
+    <h2>✦ あなたの命式（四柱推命）</h2>
+    <div class="pillars">
+      <div class="pcol"><div class="pl">年柱</div><div class="pg">戊午</div><div class="pn">ルーツ・幼少期</div></div>
+      <div class="pcol"><div class="pl">月柱</div><div class="pg">壬戌</div><div class="pn">仕事・社会</div></div>
+      <div class="pcol self"><div class="pl">日柱（自分）</div><div class="pg">乙卯</div><div class="pn">本質・自分</div></div>
+      <div class="pcol"><div class="pl">時柱</div><div class="pg">庚辰</div><div class="pn">晩年・才能</div></div>
+    </div>
+    <div class="kv" style="margin-top:10px">
+      あなたの中心は <b>乙（きのと）木</b> ＝ 草花のように、しなやかで折れないタイプ。日支の <b>卯</b> にしっかり根を張っているので、柔らかく見えて芯が強い。<br>
+      構造は <b>「才能を出す → 成果・お金につながる」</b>（食傷生財）。表現してこそ運がまわる人です。<br>
+      時柱の <b>庚（正官）</b> は「地位・正式な立場」の星で、あなた自身と固く結びついています（乙庚合）。
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>✦ あなたの星の地図（西洋占星術）</h2>
+    <div class="west">
+      <div class="wline"><div class="wk2">太陽</div><div class="wv">天秤座26°（蠍寄りの後半）— 表は穏やかな調整役</div></div>
+      <div class="wline"><div class="wk2">月</div><div class="wv">双子座 — 知的好奇心と風通しの良さ</div></div>
+      <div class="wline"><div class="wk2">水星・金星<br>火星・天王星</div><div class="wv">すべて蠍座（1室）に集中 — 核は「深く・私的に・とことん」</div></div>
+      <div class="wline"><div class="wk2">アセンダント</div><div class="wv">蠍座6° — 第一印象も蠍。本質志向が強く出る</div></div>
+      <div class="wline"><div class="wk2">土星</div><div class="wv">10室（仕事・地位）— 立場には試練がつきもの</div></div>
+    </div>
+    <div class="note">ひとことで言うと「表は天秤の調整役、中身は蠍で深い」人。</div>
+  </div>
+
+  <div class="card">
+    <h2>✦ 10年ごとの運気（大運）</h2>
+    <div class="daun">
+      <div class="dbox"><div class="da">36–46歳</div><div class="dg">丙寅</div><div class="dy">2014–24</div></div>
+      <div class="dbox now"><div class="da">46–56歳</div><div class="dg">丁卯</div><div class="dy">2024–34</div></div>
+      <div class="dbox"><div class="da">56–66歳</div><div class="dg">戊辰</div><div class="dy">2034–44</div></div>
+    </div>
+    <div class="note" style="margin-top:10px">
+      いま「<b style="color:var(--gold-soft)">丁卯運（収穫の10年）</b>」のただ中。自分の才能を世に出して、成果につなげる時期です。
+      人から与えられた肩書き（官）を手放し、自分の手で作って出す流れ（食傷）に入っています。
+    </div>
+  </div>
+
+  <div class="banner">
+    <div class="bh">2026年の流れ</div>
+    <div class="bt">動く年・出す年</div>
+    <div class="bd">四柱推命と西洋占星術が、別々の計算なのに揃って「強い創造・発信」「自由を求める落ち着かなさ」「新しい12年サイクルの始まり」を指しています。6月は守って様子見、7月後半からは次の道の種まきに、いちばん前向きな風が吹きます。</div>
+  </div>`;
+}
+
+function bindDays(){
+  document.querySelectorAll("[data-iso]").forEach(el=>{
+    el.addEventListener("click",()=>{
+      const[y,m,da]=el.dataset.iso.split("-").map(Number);
+      setDate(new Date(y,m,da)); state.view="day"; render();
+    });
+  });
+}
+
+document.getElementById("prev").onclick=()=>{const d=new Date(state.date);
+  const step=state.view==="month"?"m":state.view==="week"?"w":"d";
+  if(step==="m")d.setMonth(d.getMonth()-1); else if(step==="w")d.setDate(d.getDate()-7); else d.setDate(d.getDate()-1);
+  setDate(d);};
+document.getElementById("next").onclick=()=>{const d=new Date(state.date);
+  const step=state.view==="month"?"m":state.view==="week"?"w":"d";
+  if(step==="m")d.setMonth(d.getMonth()+1); else if(step==="w")d.setDate(d.getDate()+7); else d.setDate(d.getDate()+1);
+  setDate(d);};
+document.getElementById("goToday").onclick=()=>{ setDate(realToday()); };
+function realToday(){ const n=new Date(); return new Date(n.getFullYear(),n.getMonth(),n.getDate()); }
+document.querySelectorAll(".tab").forEach(t=>t.addEventListener("click",()=>{state.view=t.dataset.v;render();}));
+
+(function(){ const t=realToday(); const y=t.getFullYear(); if(y>=2025&&y<=2027) state.date=t; })();
+render();
+</script>
+<script>
+if("serviceWorker" in navigator){
+  window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
+}
+</script>
+</body>
+</html>
