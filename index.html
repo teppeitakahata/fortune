@@ -485,19 +485,60 @@ function viewDay(d){
 
 function viewWeek(d){
   const start=new Date(d); start.setDate(d.getDate()-d.getDay());
-  // 週まとめ
-  const bw=[],gm=[],cm=[];
+  // ===== 今週のまとめ（厚め・文章主体） =====
+  const wd=[];
   for(let i=0;i<7;i++){ const dd=new Date(start); dd.setDate(start.getDate()+i);
     const o=dayStemBranch(dd), r=DAYREAD[o.s];
-    const lbl=`${dd.getMonth()+1}/${dd.getDate()}`;
-    if(r.score>=4) bw.push(lbl);
-    if(o.s===4) gm.push(lbl+"(💰)"); else if(o.s===5) gm.push(lbl+"(🪙)");
-    if(o.s===0||o.s===1) cm.push(lbl);
+    wd.push({dd,s:o.s,r,lbl:`${dd.getMonth()+1}/${dd.getDate()}(${WDAY[dd.getDay()]})`});
   }
-  let sum="";
-  sum+= bw.length?`仕事運が高いのは <span class="hl-w">${bw.join("・")}</span>。大事な仕事や決め事はこの日に置くと良いでしょう。`:`今週は突出した山はなく、着実に進めるのが吉。`;
-  sum+= gm.length?`お金が動きやすいのは <span class="hl-g">${gm.join("・")}</span>。`:``;
-  sum+= cm.length?`逆に <span class="hl-c">${cm.join("・")}</span> は出ていきやすいので、大きな買い物・貸し借りは控えめに。`:``;
+  const L=a=>a.map(x=>x.lbl).join("・");
+  const talent=wd.filter(x=>x.s===3);        // 食神＝才能・発信
+  const sharp =wd.filter(x=>x.s===2);        // 傷官＝企画・発信(摩擦注意)
+  const duty  =wd.filter(x=>x.s===6);        // 正官＝立場・信頼
+  const push  =wd.filter(x=>x.r.score>=4);   // 動いて良い日
+  const hold  =wd.filter(x=>x.s===7);        // 七殺＝踏ん張り
+  const rest  =wd.filter(x=>x.s===8||x.s===9);// 印＝仕込み・休息
+  const big   =wd.filter(x=>x.s===4);        // 💰
+  const steady=wd.filter(x=>x.s===5);        // 🪙
+  const caut  =wd.filter(x=>x.s===0||x.s===1);// ⚠️
+  const avg   =wd.reduce((a,x)=>a+x.r.score,0)/7;
+  const mt=monthTheme(start);
+
+  // 段落1: 全体トーン
+  let p1=`今週は「${mt.t}」の中の一週間です。${mt.d.split("。")[0]}。`;
+  p1+= avg>=3.6?`週全体としては追い風が多く、動いた分だけ成果につながりやすい流れ。受け身で待つより、こちらから仕掛けていくと運が乗ります。`
+      : avg<=2.6?`週全体としては少し踏ん張りどころ。無理に攻めるより、守りを固めて足元を整えるほうが結果的に得をします。焦らないことが今週いちばんの戦略です。`
+      : `週全体としては大きな波はなく、着実に積み上げるほど良い結果につながる流れ。派手さより継続を意識して過ごしましょう。`;
+
+  // 段落2: 仕事
+  let p2=`<b style="color:var(--purple)">■ 仕事の流れ</b><br>`;
+  if(talent.length||sharp.length){
+    const ts=talent.concat(sharp).sort((a,b)=>a.dd-b.dd);
+    p2+=`${L(ts)}は、あなたの得意である発信・企画・表現がいちばん活きる日。温めていたアイデアを形にしたり、人に見せて反応をもらったりするのに向きます。`;
+    if(sharp.length) p2+=`ただし${L(sharp)}は言葉が鋭くなりやすく、目上の人とぶつかると一気にこじれます。メールやメッセージは送る前に一度読み返すと安心です。`;
+  }
+  if(duty.length) p2+=`${L(duty)}は、責任ある対応や約束を守ることで信頼が積み上がる日。大事な連絡・確認・締めの作業はこの日に置くと効いてきます。`;
+  if(push.length) p2+=`勢いに乗れるのは ${L(push)}。商談・提案・決め事など、エネルギーが要る場面はこのあたりに寄せると進めやすいでしょう。`;
+  if(hold.length) p2+=`一方 ${L(hold)} はプレッシャーがかかりやすい日。無理な安請け合いはせず、ひとつずつ片付ける意識で乗り切ってください。`;
+  if(rest.length&&!push.length&&!talent.length) p2+=`${L(rest)}は仕込み・準備・インプットに向く日。新しく動かすより、次への土台づくりに時間を使うと後が楽になります。`;
+  if(!talent.length&&!sharp.length&&!duty.length&&!push.length&&!hold.length) p2+=`大きな山はなく、いつもの仕事を淡々と進めるのに向く一週間です。`;
+
+  // 段落3: お金
+  let p3=`<b style="color:var(--gold-soft)">■ お金の流れ</b><br>`;
+  if(big.length||steady.length){
+    if(big.length)    p3+=`<span class="hl-g">${L(big)}</span>はお金が入りやすく、くじ運も期待できる日（あくまで楽しむ範囲で）。`;
+    if(steady.length) p3+=`<span class="hl-g">${L(steady)}</span>は堅実なお金が動きやすい日で、必要な支払いや人とのお金の話を進めるのに向きます。`;
+    p3+=`入ってきたお金は使い切らず、一部を残す意識でいると土台が安定します。`;
+  } else {
+    p3+=`今週は大きなお金の山はありません。家計の見直しや貯蓄など、守りと整えに向く一週間です。`;
+  }
+  if(caut.length) p3+=`逆に <span class="hl-c">${L(caut)}</span> は出ていきやすい日。貸し借り・大きな買い物・新しい投資は避け、財布のひもを締めておきましょう。`;
+
+  // 段落4: 締め
+  const motto = avg>=3.6?'攻めて出す':avg<=2.6?'守って整える':'着実に積む';
+  let p4=`<span style="color:var(--muted)">今週の合言葉は「${motto}」。あなたは今、大運・丁卯（収穫の10年）の中にいます。人に与えられた立場を待つより、自分の手で作って世に出す動きが、いちばん運を後押ししてくれる時期です。</span>`;
+
+  const sum=`<p style="margin:0 0 12px">${p1}</p><p style="margin:0 0 12px">${p2}</p><p style="margin:0 0 12px">${p3}</p><p style="margin:0">${p4}</p>`;
 
   let rows="";
   for(let i=0;i<7;i++){
